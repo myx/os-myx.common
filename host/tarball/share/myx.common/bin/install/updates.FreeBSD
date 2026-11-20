@@ -13,6 +13,54 @@ test `id -u` = 0 || { echo "⛔ ERROR: $0: Must be run under root user!" >&2 ; e
 
 fetch https://raw.githubusercontent.com/myx/os-myx.common/master/sh-scripts/install-myx.common.sh -o - | sh -e
  
+# Both plans come from pkg version, which reads package versions, never pkg's own plan report: a pkg
+# that is behind calls an outstanding plan current. pkg reports '=' current, '<' older, '>' newer,
+# '?' absent from the catalogue and '!' uncomparable. So '=' is current, '>' is left alone and the
+# other three are not established current, which is what each plan names below.
+if pkgFound="$( pkg version -R -L '=' )" ; then
+	pkgFound="$( printf '%s\n' "$pkgFound" | awk '$NF != ">"' )"
+	if [ -n "$pkgFound" ] ; then
+		echo "Updates.FreeBSD: the packages found not current against the repository are:" >&2
+		printf '%s\n' "$pkgFound" >&2
+	else
+		echo "Updates.FreeBSD: every installed package is current against the repository at the start." >&2
+	fi
+else
+	echo "⚠️ WARNING: Updates.FreeBSD: pkg version could not be read, so the plan found is unknown." >&2
+fi
+
 pkg autoremove -y || :
 PAGER=cat freebsd-update --not-running-from-cron fetch install || PAGER=cat freebsd-update install || :
-pkg upgrade -y || :
+
+# pkg will not upgrade itself in a non-interactive run, so a behind pkg is installed from the repository.
+# This gate asks only whether pkg is genuinely older: an absent or uncomparable pkg is not installed
+# from the repository, and the verdict below names it instead. The upgrade is skipped while pkg is
+# still behind, since it would report an outstanding plan as current.
+pkgUpgradeSkip=
+if pkgSelfStale="$( pkg version -R -l '<' -n pkg )" ; then
+	if [ -n "$pkgSelfStale" ] ; then
+		echo "Updates.FreeBSD: pkg itself is behind, installing the current pkg..." >&2
+		pkg bootstrap -f -y || pkgUpgradeSkip="pkg could not install its own newer version"
+	fi
+else
+	echo "⚠️ WARNING: Updates.FreeBSD: pkg version could not be read, so pkg's own state is unknown." >&2
+fi
+
+if [ -n "$pkgUpgradeSkip" ] ; then
+	echo "⚠️ WARNING: Updates.FreeBSD: the package upgrade is skipped, because $pkgUpgradeSkip." >&2
+else
+	pkg upgrade -y || :
+fi
+
+# The verdict comes from package versions, and this is the catalogue the upgrade above used, hence -U.
+if pkgStale="$( pkg version -R -U -L '=' )" ; then
+	pkgStale="$( printf '%s\n' "$pkgStale" | awk '$NF != ">"' )"
+	if [ -n "$pkgStale" ] ; then
+		echo "Updates.FreeBSD: the packages left not current against the repository are:" >&2
+		printf '%s\n' "$pkgStale" >&2
+	else
+		echo "Updates.FreeBSD: done, every installed package is current against the repository." >&2
+	fi
+else
+	echo "⚠️ WARNING: Updates.FreeBSD: pkg version could not be read, so the plan left is unknown." >&2
+fi
