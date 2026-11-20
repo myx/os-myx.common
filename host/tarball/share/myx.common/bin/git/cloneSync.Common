@@ -89,7 +89,7 @@ GitCloneSync(){
 				if ! git diff --quiet "@{push}" HEAD; then
 					if [ "$noPush" != "true" ]; then
 						echo "GitCloneSync: 🔀 Switch branches: Local branch has changes: will push." >&2
-						git pull
+						git pull $( git config --get pull.rebase > /dev/null || git config --get pull.ff > /dev/null || echo --no-rebase )
 						git push
 					else
 						echo "GitCloneSync: 🔀 Switch branches: Local branch has changes: will discard." >&2
@@ -134,7 +134,17 @@ GitCloneSync(){
 	    [ -z "$specificBranch" ] || {
 	    	git checkout $specificBranch
 	    }
-	    git pull
+	    ## diverged branches merge as git did before 2.27, unless the account configured pull.rebase or pull.ff;
+	    ## a merge that stops on a conflict is aborted, so the checkout is never left half-merged
+	    git pull $( git config --get pull.rebase > /dev/null || git config --get pull.ff > /dev/null || echo --no-rebase ) || {
+	    	pullRc=$?
+	    	if git rev-parse -q --verify MERGE_HEAD > /dev/null ; then
+	    		echo "GitCloneSync: 🛑 ERROR: $tgtPath: the merge stopped on a conflict and is aborted, the checkout is as before: $( git diff --name-only --diff-filter=U | tr '\n' ' ' )" >&2
+	    		git merge --abort
+	    	fi
+	    	cd "$currentPath"
+	    	set +e ; return $pullRc
+	    }
 	    if [ "$noPush" != "true" ] && ! git diff --quiet "@{push}" HEAD ; then
 	    	git push
 	    fi
