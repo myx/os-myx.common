@@ -16,7 +16,7 @@ cat > /usr/local/etc/monitrc <<- "EOF"
   set daemon  15
     with start delay 60
 
-  set logfile /var/log/monit.log
+  set log /var/log/monit.log
 
   include   /usr/local/etc/monitrc-*.conf
 EOF
