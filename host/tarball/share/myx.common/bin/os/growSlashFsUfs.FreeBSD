@@ -111,15 +111,13 @@ OsGrowSlashFsUfs(){
 
 case "$0" in
 	*/myx.common/bin/os/growSlashFsUfs.*) 
-		if [ "$1" = "--help" ] ; then
+		# if [ "$1" = "--help" ] ; then
+		if [ "$1" != "--yes" ] && [ "$1" != "--execute" ] ; then
 			. "${MYXROOT:-/usr/local/share/myx.common}/help/os/growSlashFsUfs.help.include" >&2
 			exit 1
 		fi
+		shift
 		set -e
-		if [ "$1" = "--yes" ] || [ "$1" = "--execute" ] ; then
-			OsGrowSlashFsUfs
-			exit 0
-		fi
 		OsGrowSlashFsUfs "$@"
 	;;
 esac
