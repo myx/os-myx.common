@@ -16,7 +16,9 @@ if [ "$TERM" != screen ] && [ -n "$SSH_CONNECTION" ] && [ -x "$(which screen)" ]
 		export SSH_AUTH_SOCK="~/.ssh/ssh_auth_sock"
 		printf "myx.common: ssh-agent socket available\n" >&2
 	fi
-	screen -s bash -q -O -U -D -R
+	SHELL="$(which bash)"
+	export SHELL
+	screen -s -bash -q -O -U -D -R
 fi
 
 SHELL_NAME="bash"
