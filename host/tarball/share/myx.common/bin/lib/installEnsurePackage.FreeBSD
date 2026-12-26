@@ -21,11 +21,12 @@ InstallEnsurePackage(){
 	local LIST=""
 
 	for NAME in $@ ; do
-		if command -v $NAME >/dev/null 2>&1 ; then
-			echo "ensure: $NAME already present, skip" >&2
+		local PKG="$( OsGetUtilityPackage "$NAME" )"
+		if pkg info -e "$PKG" >/dev/null 2>&1 ; then
+			echo "ensure: $NAME (package $PKG) already present, skip" >&2
 			continue
 		fi
-		LIST="$LIST $( OsGetUtilityPackage "$NAME" )"
+		LIST="$LIST $PKG"
 	done
 
 	if [ -z "$LIST" ] ; then
@@ -33,7 +34,7 @@ InstallEnsurePackage(){
 		return 0
 	fi
 
-	pkg install -y $LIST
+	timeout -k 60 1800 pkg install -y $LIST
 }
 
 case "$0" in
