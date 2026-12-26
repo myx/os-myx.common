@@ -69,6 +69,7 @@ GitClonePull(){
 	fi
 	if [ ! -d "$tgtPath" ] || [ ! -d "$tgtPath/.git" ] ; then
 	    echo "GitClonePull: $tgtPath: creating..." >&2
+	    rm -rf "$tgtPath"
 		local GIT_BRANCH_OPT=""
 		if [ -n "$specificBranch" ] ; then
 			local GIT_BRANCH_OPT="--single-branch --branch $specificBranch"
