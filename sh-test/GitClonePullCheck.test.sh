@@ -36,5 +36,16 @@ rigAssert "and holds the checkout, not the old files" "$( [ -d "$rigWork/kept/.g
 rigAssert "a failed clone of a new path fails" "$( rigClone "$rigWork/never/made" "$rigWork/no-origin" )" 1
 rigAssert "and leaves no folder" "$( [ -e "$rigWork/never/made" ] && echo left || echo none )" none
 
+rigOrigin(){ git -C "$rigWork/origin" -c user.name=rig -c user.email=rig@rig.test "$@" ; }
+echo one > "$rigWork/origin/held" && rigOrigin add held && rigOrigin commit -q -m held || rigRefuse "the origin file cannot be made"
+rigClone "$rigWork/fresh" "$rigWork/origin" > /dev/null
+echo edited > "$rigWork/fresh/held"
+rigAssert "an edit with nothing new upstream is pulled over" "$( rigClone "$rigWork/fresh" "$rigWork/origin" ):$( cat "$rigWork/fresh/held" )" 0:one
+echo local > "$rigWork/fresh/added"
+echo two > "$rigWork/origin/added" && rigOrigin add added && rigOrigin commit -q -m added || rigRefuse "the origin file cannot be added"
+rigAssert "an untracked file that upstream adds is pulled over" "$( rigClone "$rigWork/fresh" "$rigWork/origin" ):$( cat "$rigWork/fresh/added" )" 0:two
+git -C "$rigWork/fresh" -c user.name=rig -c user.email=rig@rig.test commit -q --allow-empty -m local
+rigAssert "a local commit is pulled over" "$( rigClone "$rigWork/fresh" "$rigWork/origin" ):$( git -C "$rigWork/fresh" rev-parse HEAD )" "0:$( rigOrigin rev-parse HEAD )"
+
 [ "$rigFailCount" = 0 ] || { echo "$rigFailCount check(s) failed" ; exit 1 ; }
 echo "GIT_CLONE_PULL: OK"

@@ -5,7 +5,7 @@
 GitClonePull(){
 	set -e
 
-	local onConflict="${MYX_GIT_CLONE_PULL_ON_CONFLICT:-fail}"
+	local onConflict="${MYX_GIT_CLONE_PULL_ON_CONFLICT:-discard}"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--on-conflict-stash)
@@ -84,9 +84,9 @@ GitClonePull(){
 			echo "GitClonePull: $tgtPath: updating..." >&2
 			git remote set-url origin "$repoUrl"
 			if [ -n "$specificBranch" ] ; then
-				git checkout $specificBranch
+				git checkout $specificBranch || [ "$onConflict" != "fail" ]
 			fi
-			if ! git pull --ff-only ; then
+			if ! git pull --ff-only || { [ "$onConflict" = "discard" ] && [ -n "$( git status --porcelain ; git rev-list '@{upstream}..HEAD' )" ] ; } ; then
 				if [ "$onConflict" = "fail" ] ; then
 					cd "$currentPath"
 					return 1
@@ -116,7 +116,7 @@ GitClonePull(){
 					git log --oneline "origin/$targetBranch..HEAD" 2>/dev/null | sed 's/^/GitClonePull: discarded commit: /' >&2
 				fi
 
-				if ! git checkout "$targetBranch" ; then
+				if ! git checkout -f "$targetBranch" ; then
 					git checkout -b "$targetBranch" --track "origin/$targetBranch"
 				fi
 				git reset --hard "origin/$targetBranch"

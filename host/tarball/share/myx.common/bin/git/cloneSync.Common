@@ -106,7 +106,7 @@ GitCloneSync(){
 		cd "$currentPath"
 	fi
 
-	if [ ! -d "$tgtPath" ] ; then
+	if [ ! -d "$tgtPath" ] || { [ ! -e "$tgtPath/.git" ] && [ -z "$(ls -A -- "$tgtPath")" ] ; } ; then
 	    echo "GitCloneSync: ⤵️ $tgtPath: creating..." >&2
 	    local tgtCreated=""
 	    [ -e "$tgtPath" ] || tgtCreated=true
