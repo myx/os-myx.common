@@ -69,7 +69,7 @@ Prefix(){
 			|| { EXITCODE=$?; set +x; echo "⛔ ERROR: exited with error status ($EXITCODE)"; exit $EXITCODE; }
 		} 2>&1 | $SedLineReader -e "s^\^^$PREFTEXT: ^" >&2 5>&1
 	) ' $doAsync
-	return 0
+	return
 	fi
 	eval '( 
 		{ { "$@"; } 2>&1 \
