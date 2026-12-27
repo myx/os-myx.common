@@ -1,6 +1,6 @@
 # ClonePull ( myx.common git/clonePull )
 
-Clone or fast-forward pull a repository.
+Clone or pull a read-only checkout. Local edits there are a mistake and are replaced.
 
 Supported OS: Linux, FreeBSD, Darwin.
 
@@ -27,16 +27,19 @@ Supported OS: Linux, FreeBSD, Darwin.
   --on-conflict-stash
 
       If fast-forward pull fails, stash local changes (including untracked),
-      fetch, checkout target branch and hard-reset to origin/<branch>.
+      keep local commits not on origin on a backup branch, fetch, checkout
+      target branch and hard-reset to origin/<branch>.
 
   --on-conflict-discard
 
-      If fast-forward pull fails, discard local changes, fetch, checkout target
-      branch and hard-reset to origin/<branch>.
+      Default. If fast-forward pull fails, or the checkout holds edits,
+      untracked files or local commits, discard them, fetch, checkout target
+      branch and hard-reset to origin/<branch>. Each discarded file and commit
+      is named on standard error.
 
   --on-conflict-fail
 
-      Default. If fast-forward pull fails, stop with error.
+      If fast-forward pull fails, stop with error.
 
 ##  Environment:
 
@@ -47,7 +50,7 @@ Supported OS: Linux, FreeBSD, Darwin.
 
       Supported values: stash, discard, fail.
 
-      If unset, fail is used.
+      If unset, discard is used.
 
 ##  Usage notes:
 
@@ -57,7 +60,9 @@ Supported OS: Linux, FreeBSD, Darwin.
 ##  Notes:
 
   If 'branch' argument is not set, 'master' will be used.
-  Should be equivalent to: 'myx.common git/cloneSync --no-push'.
+  Use it for read-only checkouts. For a checkout that people edit, use
+  'myx.common git/cloneSync', which saves local changes.
+  A target folder with no .git is removed, and the repository is cloned in its place.
 
 ##  Examples:
 

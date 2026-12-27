@@ -163,7 +163,10 @@ Each field goes to its own file under `-v outDir=...`, never to stdout or argv, 
 
 The help pair and [Commands](docs/commands.md#gitclonepull-and-gitclonesync) define the behaviour.
 
-- An existing folder is never cloned over, and no sync ever deletes a `.git`.
+- `git/clonePull` is for read-only service checkouts. Every edit there is a mistake, and the pull replaces it. By default it discards edits, untracked files and local commits. It never pushes.
+- `git/cloneSync` is for editable checkouts, and it saves local changes first. It merges, never resets, and pushes local commits.
+- `git/clonePull` removes a target folder that holds no `.git` and clones in its place. `git/cloneSync` clones only into a missing or empty folder, and keeps the files of a folder that holds content.
+- Both remove a checkout that is on another branch than the requested one. `git/cloneSync` first refuses uncommitted changes and pushes local commits.
 - Check each change against these guarantees before it lands.
 
 ## Machine-local state is never where a fix lands

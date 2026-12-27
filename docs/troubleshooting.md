@@ -16,9 +16,9 @@ The dispatcher runs a match only when its file is executable. A candidate withou
 
 `git/clonePull` and `git/cloneSync` add a connect timeout and a low-speed limit to every network call. [Configuration](configuration.md) lists the variables that change them. A stalled remote ends the command instead of hanging it.
 
-## A pull stops with a conflict
+## A pull replaced my local edits
 
-`git/clonePull` stops with an error when the fast-forward pull fails. That is the default policy. Pass `--on-conflict-stash` or `--on-conflict-discard`, or set `MYX_GIT_CLONE_PULL_ON_CONFLICT`. Both options reset the checkout to `origin/<branch>`.
+`git/clonePull` is for read-only checkouts. By default it replaces edits, untracked files and local commits with `origin/<branch>`, and it names what it discards. Pass `--on-conflict-stash` to keep them in a stash and on a backup branch. Pass `--on-conflict-fail` to stop with an error when the fast-forward pull fails. Set `MYX_GIT_CLONE_PULL_ON_CONFLICT` to change the default. A checkout that people edit is synchronised with `git/cloneSync`, which merges and keeps local changes.
 
 ## remove/agentMcp did not remove my registration
 

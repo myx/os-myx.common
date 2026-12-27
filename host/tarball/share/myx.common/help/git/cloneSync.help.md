@@ -1,6 +1,6 @@
 # CloneSync ( myx.common git/cloneSync )
 
-Synchronize repository with optional push.
+Synchronize an editable checkout with optional push. Local changes are saved, never discarded.
 
 Supported OS: Linux, FreeBSD, Darwin.
 
@@ -36,7 +36,8 @@ Supported OS: Linux, FreeBSD, Darwin.
 ##  Notes:
 
   If 'branch' argument is not set, 'master' will be used as default.
-  '--no-push' implies '--no-write' and is equivalent to: 'myx.common git/clonePull'.
+  '--no-push' implies '--no-write' and skips every push. It still merges and never discards local changes,
+  so it is not 'myx.common git/clonePull', which replaces local edits.
 
 ##  Examples:
 

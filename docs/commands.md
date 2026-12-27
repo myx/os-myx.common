@@ -10,8 +10,8 @@ Linux, FreeBSD and macOS.
 	- `which` — locate a command's script path.
 	- `cat` — print a command's source, markdown-aware.
 - `git/` — repositories:
-	- `git/clonePull` — clone, or fast-forward pull.
-	- `git/cloneSync` — synchronise a repository, optionally pushing.
+	- `git/clonePull` — clone, or pull a read-only checkout over any local edits.
+	- `git/cloneSync` — synchronise an editable checkout, saving local changes, optionally pushing.
 - `install/` — software:
 	- `install/ensure/nativePackage` — install native packages if missing.
 	- `install/ensure/utilBashRsyncScreenSudo` — ensure bash, rsync, screen and sudo.
@@ -118,19 +118,20 @@ Linux, FreeBSD and macOS.
 
 Both take `<dst_path> <repo_url> [<branch>]`. The branch defaults to `master`.
 
-- `git/clonePull` makes sure the remote state is present locally. It clones a missing target. It fast-forward pulls an existing checkout. It never pushes.
-- `git/cloneSync` makes sure local changes are never lost. It clones a missing target. It pulls an existing checkout, then pushes its local commits.
-- Neither clones over an existing folder, and neither ever deletes a `.git`.
+- `git/clonePull` is for read-only service checkouts. Every edit in such a checkout is a mistake, and the pull replaces it. It clones a missing target and never pushes. By default it discards edits, untracked files and local commits, so the checkout equals `origin/<branch>`. It names each discarded file and commit on standard error.
+- `git/cloneSync` is for checkouts that people edit, and it saves local changes first. It clones a missing target or an empty folder. It pulls an existing checkout with a merge, never a reset, then pushes its local commits. A merge that stops on a conflict is aborted, and the checkout stays as it was. It never discards uncommitted changes.
+- The two treat a folder with no `.git` differently. `git/clonePull` removes the folder and clones in its place. `git/cloneSync` keeps its files. Where the remote has content it re-attaches the remote's `.git`. Where the remote is empty it makes the folder a repository and pushes it. It stops with an error when the remote is unreachable.
+- A checkout on another branch than the requested one is removed and cloned again by `git/clonePull`. When no branch is requested, `git/clonePull` accepts `master` or `main`. `git/cloneSync` does this only when a branch is requested. It refuses while the checkout holds uncommitted changes or stashes. Otherwise it pushes its local commits, unless `--no-push` is given, then removes the checkout and clones again.
 
 Options:
 
-- `--no-write` — accepted by both commands.
-- `--no-push` — `git/cloneSync` only. It implies `--no-write` and makes the command equal to `git/clonePull`.
-- `--on-conflict-stash` — `git/clonePull` only. When the fast-forward pull fails, stash local changes including untracked files, fetch, check out the branch, and hard-reset to `origin/<branch>`.
-- `--on-conflict-discard` — `git/clonePull` only. The same, but discard the local changes instead of stashing them.
-- `--on-conflict-fail` — the default. Stop with an error when the fast-forward pull fails.
+- `--no-write` — both commands accept it. `git/clonePull` ignores it. `git/cloneSync` then adds no `README.md` to a checkout that has none.
+- `--no-push` — `git/cloneSync` only. It implies `--no-write` and skips every push. It still merges, and it never discards local changes, so it is not `git/clonePull`.
+- `--on-conflict-stash` — `git/clonePull` only. When the fast-forward pull fails, stash local changes including untracked files. Keep local commits that are not on origin on a branch named `GitClonePull-backup/<branch>-<UTC time>`. Then fetch, check out the branch, hard-reset to `origin/<branch>`, and remove untracked files and folders.
+- `--on-conflict-discard` — `git/clonePull` only, and the default. It acts when the fast-forward pull fails, and also when the checkout holds edits, untracked files or local commits. It fetches, checks out the branch, hard-resets to `origin/<branch>`, and removes untracked files and folders. It names what it discards.
+- `--on-conflict-fail` — `git/clonePull` only. Stop with an error when the fast-forward pull fails. Edits that do not block the pull stay in place.
 
-`MYX_GIT_CLONE_PULL_ON_CONFLICT` sets the conflict policy when no `--on-conflict-*` option is given. Its values are `stash`, `discard` and `fail`.
+`MYX_GIT_CLONE_PULL_ON_CONFLICT` sets the conflict policy when no `--on-conflict-*` option is given. Its values are `stash`, `discard` and `fail`. When it is unset, the policy is `discard`.
 
 ## lib/execShStdin
 
